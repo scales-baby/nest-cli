@@ -8,7 +8,7 @@
 Your [Nest](https://nest.scales.baby) morning brief, focus timer and promises in the terminal.
 
 ```sh
-npm install -g https://github.com/scales-baby/nest-cli/releases/download/v1.0.0/nest-cli-1.0.0.tgz
+npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.0.0/nest-cli-1.0.0.tgz
 nest login
 nest morning
 ```
@@ -28,6 +28,8 @@ Due
   4f1a09  overdue, 21 Dec  Renew the domain
   4f1a0a  today            Book flights
 ```
+
+It is not on npm yet, so it installs from the GitHub release. npm 12 blocks installs from a URL with `EALLOWREMOTE` unless you pass `--allow-remote=all`. The flag applies to that one command, and npm 10 and 11 accept it too.
 
 It reads and writes the same goals, promises and timer as the Nest website and [Nest in Claude](https://nest.scales.baby/docs/). Start a timer here, ask Claude how long is left, finish it on your phone.
 
@@ -154,7 +156,7 @@ If you turned on encryption in Nest, only your unlocked devices can read your ta
 The NestJS command line tool is also called `nest`. npm will refuse to install this one over it. Put this one in its own folder and give it another name:
 
 ```sh
-npm install -g --prefix ~/.nest-cli https://github.com/scales-baby/nest-cli/releases/download/v1.0.0/nest-cli-1.0.0.tgz
+npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.0.0/nest-cli-1.0.0.tgz
 alias nst=~/.nest-cli/bin/nest
 ```
 
