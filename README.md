@@ -59,15 +59,19 @@ The six characters before each task are the end of its ID. Commands accept those
 
 ## Connect
 
-`nest login` shows you where to get a key, asks for it without showing it, checks it with Nest and saves it.
+1. In Nest, open [**Settings -> Connected AI -> Connect your AI**](https://nest.scales.baby/settings/?connect=ai) and choose **Command line (nest-cli)**.
+2. Press **Create key**, then **Copy key**. Nest shows the key once.
+3. Run `nest login` and paste the key when it asks.
 
-To get one, open [Settings, Connect your AI](https://nest.scales.baby/settings/?connect=ai) in Nest, choose **Other**, then **App cannot sign in?** and **Use a connection code**. Press **Connect Other**, **Copy setup**, then **Copy code**. That code is your API key. For a key that can only read, open **Advanced** and tick **Read-only access** before you press Connect Other.
+`nest login` never shows the key. It checks it with Nest, then saves it. The help it prints in version 1.0.0 describes an older, longer way to get a key. That still works, but the steps above are quicker.
 
-If Other says **Ready to use**, you already made a key there, and Nest does not show it again. Use the same key on every computer. To get a new one, for example with more access, press **Disconnect** first. That switches the old key off everywhere.
+The key opens your tasks only, not your contacts. For a key that can only read, open **Advanced** and tick **Read-only access** before you press Create key.
+
+Each computer can have its own key. If you lose one, make another the same way. To switch one off, press **Disconnect** next to it under Settings, Connected AI.
 
 On a server or in CI, set `NEST_API_KEY` instead. It wins over the saved key and is never written to disk. You can also pipe a key in: `nest login < key.txt`.
 
-Reading needs the `tasks:read` permission and changes need `tasks:write`. With `crm:read.full`, the name of the person linked to a task is shown too.
+Reading needs the `tasks:read` permission and changes need `tasks:write`. The Command line key has both, or only the first if it is read-only. The name of the person linked to a task is shown only with a key that also has `crm:read.full`, such as one made under **Other**.
 
 ## Use it in scripts
 
@@ -136,7 +140,6 @@ If you turned on encryption in Nest, only your unlocked devices can read your ta
 - Private titles show as `(encrypted)`. Items you share in Nest as Working show in full.
 - `nest add` and `nest promise` are refused, and nothing is saved.
 - The timer and `nest done` work as usual.
-- Nest may ask you to add an encryption password before it gives you a key. This tool still never asks for it.
 
 ## Your key
 
