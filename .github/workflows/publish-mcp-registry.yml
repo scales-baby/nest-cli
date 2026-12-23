@@ -1,0 +1,37 @@
+# Lists the hosted Nest server (https://nest.scales.baby/mcp) in the official MCP Registry.
+# Manual only. GitHub OIDC proves the scales-baby namespace, so no secret is stored.
+# Published versions are immutable: raise "version" in registry/server.json before a new run.
+name: Publish to MCP Registry
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency: publish-mcp-registry
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.41
+      MCP_PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/$archive"
+          echo "${MCP_PUBLISHER_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+      - name: Validate
+        run: '"$RUNNER_TEMP/mcp-publisher" validate registry/server.json'
+      - name: Sign in with GitHub OIDC
+        run: '"$RUNNER_TEMP/mcp-publisher" login github-oidc'
+      - name: Publish
+        run: '"$RUNNER_TEMP/mcp-publisher" publish registry/server.json'

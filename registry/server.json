@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.scales-baby/nest",
+  "title": "Nest",
+  "description": "Weekly goals, focus sessions, tasks and promises you made to people. Hosted, OAuth sign-in.",
+  "version": "1.0.0",
+  "websiteUrl": "https://nest.scales.baby/docs/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://nest.scales.baby/mcp"
+    }
+  ]
+}
