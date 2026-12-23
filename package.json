@@ -1,0 +1,33 @@
+{
+  "name": "@scales-baby/nest-cli",
+  "version": "1.0.0",
+  "description": "Your Nest morning brief, focus timer and promises in the terminal.",
+  "keywords": ["cli", "productivity", "claude", "mcp", "focus", "terminal", "tasks", "pomodoro"],
+  "homepage": "https://nest.scales.baby",
+  "bugs": "https://github.com/scales-baby/nest-cli/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scales-baby/nest-cli.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "nest": "dist/cli.js"
+  },
+  "files": ["dist/*.js"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc",
+    "typecheck:tests": "tsc -p tests",
+    "test": "npm run build && npm run typecheck:tests && node --test tests/*.test.mts",
+    "prepack": "npm run build"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.1.2"
+  }
+}
