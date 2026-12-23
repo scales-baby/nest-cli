@@ -8,7 +8,7 @@
 Your [Nest](https://nest.scales.baby) morning brief, focus timer and promises in the terminal.
 
 ```sh
-npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.1.0/nest-cli-1.1.0.tgz
+npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.2.0/nest-cli-1.2.0.tgz
 nest login
 nest morning
 ```
@@ -53,6 +53,7 @@ You need Node 22 or later and a free Nest account.
 | `nest logout` | Delete the saved key |
 | `nest init --client cursor` | Add Nest to an AI app. See [Connect an AI app](#connect-an-ai-app) |
 | `nest doctor` | Check this computer, Nest and your key. See [Check your setup](#check-your-setup) |
+| `nest handoff --from claude --to cursor` | Write the prompts that move a task to another AI app. See [Hand a task to another app](#hand-a-task-to-another-app) |
 
 The six characters before each task are the end of its ID. Commands accept those or the full ID.
 
@@ -104,6 +105,8 @@ The first command shows the change and writes nothing. The second makes it.
 
 Claude Desktop's file only takes programs that run on your computer, so that entry uses [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a separate open source package, at a fixed version. To connect Claude without it, and to use Nest in Claude on the web and your phone too, [add Nest as a connector](https://nest.scales.baby/docs/) instead.
 
+Nest is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.scales-baby/nest) as `io.github.scales-baby/nest`, and on [Glama](https://glama.ai/mcp/connectors/io.github.scales-baby/nest).
+
 ## Check your setup
 
 ```sh
@@ -122,6 +125,39 @@ nest doctor
 ```
 
 It changes nothing. If you have a key, it also checks that Nest accepts it, and never shows any part of it. It works offline, and gives up on each check after 5 seconds. The exit code is 0 whatever it finds, so in a script read `healthy` and `checks` from `nest doctor --json`.
+
+## Hand a task to another app
+
+Halfway through something in Claude, and want to finish it in Cursor?
+
+```sh
+nest handoff --from claude --to cursor --task "finish oauth refactor"
+```
+
+It prints two prompts:
+
+1. **For the app you are leaving.** It starts "Save current decisions, open files, and next step to Nest under project shop."
+2. **For a new chat in the next app.** It starts "Load my latest Nest handoff for shop and continue from the next step."
+
+The first app saves one task in Nest called `Handoff [shop]` and the next step, with the rest in its notes. The second app finds that task and carries on. It shows up in Nest with your other tasks.
+
+Each project has one handoff, so handing over again replaces the last one. To keep two at once, give each its own name, such as `--project shop-billing`.
+
+Both apps need Nest, signed in to the same account and allowed to make changes. Under the prompts is how to check for Nest in each app and add it.
+
+| Option | What it does |
+| --- | --- |
+| `--from`, `--to` | `claude` (Claude Code and Claude Desktop), `cursor`, `codex` or `chatgpt` |
+| `--project shop` | The name both apps look for. Without it, the name of your repository's folder |
+| `--task "..."` | What you are working on, in a few words |
+| `--copy` | Copy the first prompt |
+
+- `nest handoff` alone asks for the apps, project and task. In a script it does not ask, and goes from Claude to Cursor.
+- `nest handoff save` and `nest handoff resume` print one prompt and nothing else, so you can pipe it, or copy it with `--copy`. They do not ask, so give both the same `--from`, `--to` and `--project`.
+- The command works offline and needs no key. It sends nothing, and reads nothing from your project except the folder's name. The AI app does the saving.
+- The prompt asks the app to leave out passwords, keys and file contents. Read what it saved, because Nest and the next app can read it too. This is also true on an encrypted account, where tasks added by an AI app are saved as shared.
+
+**ChatGPT** cannot sign in to Nest yet. With `chatgpt` on either side you get prompts that work by copy and paste.
 
 ## Use it in scripts
 
@@ -205,7 +241,7 @@ If you turned on encryption in Nest, only your unlocked devices can read your ta
 The NestJS command line tool is also called `nest`. npm will refuse to install this one over it. Put this one in its own folder and give it another name:
 
 ```sh
-npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.1.0/nest-cli-1.1.0.tgz
+npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.2.0/nest-cli-1.2.0.tgz
 alias nst=~/.nest-cli/bin/nest
 ```
 

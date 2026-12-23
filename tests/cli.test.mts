@@ -66,7 +66,7 @@ describe("help and usage", () => {
     for (const args of [[], ["--help"], ["-h"], ["help"], ["morning", "--help"]]) {
       const { code, out } = await run(args);
       assert.equal(code, 0);
-      for (const word of ["login", "morning", "add", "promise", "focus start", "focus status", "focus done", "focus stop", "done", "logout", "init", "doctor", "--dry-run", "--config-path", "--json"]) {
+      for (const word of ["login", "morning", "add", "promise", "focus start", "focus status", "focus done", "focus stop", "done", "logout", "init", "doctor", "handoff", "handoff save", "handoff resume", "--copy", "--dry-run", "--config-path", "--json"]) {
         assert.ok(out.includes(word), word);
       }
     }
@@ -85,6 +85,7 @@ describe("help and usage", () => {
     ["focus", "pause"], ["focus", "done", "now"], ["focus", "start", "721"], ["focus", "start", "25", "a1b2c3", "d4e5f6"], ["logout", "now"],
     ["init"], ["init", "cursor"], ["init", "--client", "emacs"], ["init", "--client", "toString"], ["init", "--client", "cursor", "--config-path="],
     ["doctor", "now"], ["morning", "--dry-run"], ["doctor", "--client", "cursor"], ["add", "x", "--config-path", "y"],
+    ["morning", "--copy"], ["init", "--from", "claude"], ["add", "x", "--task", "y"], ["doctor", "--project", "y"],
   ];
   for (const args of mistakes) {
     test(`refuses: nest ${args.join(" ").slice(0, 40)}`, async () => {

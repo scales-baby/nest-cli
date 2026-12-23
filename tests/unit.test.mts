@@ -155,7 +155,7 @@ describe("the key", () => {
 
 describe("the repository", () => {
   const top = new URL("../", import.meta.url);
-  const files = ["README.md", "LICENSE", "package.json", ".github/workflows/ci.yml", "src/", "tests/"].flatMap((name) =>
+  const files = ["README.md", "CHANGELOG.md", "LICENSE", "package.json", ".github/workflows/ci.yml", "src/", "tests/"].flatMap((name) =>
     name.endsWith("/") ? readdirSync(new URL(name, top)).map((file) => name + file) : [name],
   );
   test("has no long dashes", () => {

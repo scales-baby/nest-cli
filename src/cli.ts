@@ -10,6 +10,7 @@ import { apiUrl, checkKey, configPath, forgetKey, KEY_PAGE, readKey, saveKey } f
 import { doctor } from "./doctor.js";
 import { EXIT, NestError, usage } from "./errors.js";
 import { visible, visibleJson } from "./format.js";
+import { askHandoff, defaultProject, handoff, HANDOFF_APPS } from "./handoff.js";
 
 const HELP = `nest: your Nest morning brief, focus timer and promises in the terminal
 
@@ -31,8 +32,16 @@ const HELP = `nest: your Nest morning brief, focus timer and promises in the ter
        --dry-run                        show the change without making it
        --config-path <file>             use this file instead of the app's own
   nest doctor                         Check this computer, Nest and your key
+  nest handoff                        Write the prompts that move a task to another AI app
+       --from <app> --to <app>          the app you are leaving, and the next one
+       --project <name>                 instead of this folder's name
+       --task <summary>                 what you are working on
+       --copy                           copy the step 1 prompt
+  nest handoff save                   Only the step 1 prompt, to print or --copy
+  nest handoff resume                 Only the step 2 prompt, to print or --copy
 
 Apps for nest init: ${CLIENT_NAMES.join(", ")}
+Apps for nest handoff: ${HANDOFF_APPS.join(", ")}
 
 Add --json to any command for output that scripts can read.
 Task IDs are in nest morning. The six characters shown there are enough.
@@ -61,6 +70,11 @@ const OPTIONS = {
   client: { type: "string" },
   "config-path": { type: "string" },
   "dry-run": { type: "boolean" },
+  from: { type: "string" },
+  to: { type: "string" },
+  project: { type: "string" },
+  task: { type: "string" },
+  copy: { type: "boolean" },
 } as const;
 
 type Flags = {
@@ -73,6 +87,11 @@ type Flags = {
   client?: string;
   "config-path"?: string;
   "dry-run"?: boolean;
+  from?: string;
+  to?: string;
+  project?: string;
+  task?: string;
+  copy?: boolean;
 };
 
 const env = process.env;
@@ -163,6 +182,26 @@ async function focus(words: string[]): Promise<Result> {
   return action === "stop" ? focusStop(connect()) : focusStatus(connect());
 }
 
+/** With no flags in a terminal it asks. Anywhere else the defaults are used, so a script never waits. */
+async function startHandoff(flags: Flags, words: string[]): Promise<Result> {
+  if (words.length > 1) throw usage("Put the task in quotes after --task: nest handoff --task \"finish the sign-in page\"");
+  const { from, to, project, task, copy } = flags;
+  let options = { from, to, project, task };
+  const chosen = words.length || Object.values(options).some((value) => value !== undefined);
+  if (!chosen && !flags.json && process.stdin.isTTY && process.stdout.isTTY) {
+    const lines = createInterface({ input: process.stdin, output: process.stderr });
+    const closed = new Promise<never>((_resolve, reject) => lines.once("close", () => reject(new NestError("cancelled", "Cancelled."))));
+    closed.catch(() => {});
+    try {
+      options = { ...options, ...(await askHandoff((question) => Promise.race([new Promise<string>((resolve) => lines.question(question, resolve)), closed]), defaultProject(process.cwd()))) };
+    } finally {
+      lines.close();
+      process.stderr.write("\n");
+    }
+  }
+  return handoff(env, apiUrl(env), process.cwd(), { ...options, step: words[0], copy });
+}
+
 async function run(flags: Flags, words: string[]): Promise<Result> {
   const [command, ...rest] = words;
   if ((flags.goal || flags.promise || flags.due !== undefined) && command !== "add" && command !== "promise") {
@@ -170,6 +209,9 @@ async function run(flags: Flags, words: string[]): Promise<Result> {
   }
   if ((flags.client !== undefined || flags["config-path"] !== undefined || flags["dry-run"]) && command !== "init") {
     throw usage("--client, --config-path and --dry-run only work with nest init.");
+  }
+  if ([flags.from, flags.to, flags.project, flags.task, flags.copy].some((value) => value !== undefined) && command !== "handoff") {
+    throw usage("--from, --to, --project, --task and --copy only work with nest handoff.");
   }
   switch (command) {
     case "login":
@@ -195,6 +237,8 @@ async function run(flags: Flags, words: string[]): Promise<Result> {
     case "doctor":
       none(rest, "nest doctor");
       return doctor(env, style());
+    case "handoff":
+      return startHandoff(flags, rest);
     default:
       throw usage("Unknown command. Run nest --help to see them all.");
   }
