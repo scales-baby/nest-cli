@@ -28,6 +28,14 @@ export function clean(text: string): string {
     .trim();
 }
 
+const UNSEEN = /(?![\n\t])[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
+
+/** For text with file names in it, which can hold the same characters. Spaces, tabs and lines stay as they are. */
+export const visible = (text: string) => text.replace(UNSEEN, "?");
+
+/** The same for JSON, where an escape keeps the value whole. */
+export const visibleJson = (text: string) => text.replace(UNSEEN, (letter) => `\\u${letter.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** Midnight UTC is how Nest stores a day with no time. */
 export function dueOf(value: string | null | undefined): string | null {
   const at = value ? new Date(value) : null;

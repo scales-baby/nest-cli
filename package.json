@@ -1,6 +1,6 @@
 {
   "name": "@scales-baby/nest-cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Your Nest morning brief, focus timer and promises in the terminal.",
   "keywords": ["cli", "productivity", "claude", "mcp", "focus", "terminal", "tasks", "pomodoro"],
   "homepage": "https://nest.scales.baby",

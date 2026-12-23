@@ -8,7 +8,7 @@
 Your [Nest](https://nest.scales.baby) morning brief, focus timer and promises in the terminal.
 
 ```sh
-npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.0.0/nest-cli-1.0.0.tgz
+npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.1.0/nest-cli-1.1.0.tgz
 nest login
 nest morning
 ```
@@ -51,6 +51,8 @@ You need Node 22 or later and a free Nest account.
 | `nest done 4f1a0a` | Complete a task |
 | `nest done` | Complete the task in focus |
 | `nest logout` | Delete the saved key |
+| `nest init --client cursor` | Add Nest to an AI app. See [Connect an AI app](#connect-an-ai-app) |
+| `nest doctor` | Check this computer, Nest and your key. See [Check your setup](#check-your-setup) |
 
 The six characters before each task are the end of its ID. Commands accept those or the full ID.
 
@@ -65,7 +67,7 @@ The six characters before each task are the end of its ID. Commands accept those
 2. Press **Create key**, then **Copy key**. Nest shows the key once.
 3. Run `nest login` and paste the key when it asks.
 
-`nest login` never shows the key. It checks it with Nest, then saves it. The help it prints in version 1.0.0 describes an older, longer way to get a key. That still works, but the steps above are quicker.
+`nest login` never shows the key. It checks it with Nest, then saves it.
 
 The key opens your tasks only, not your contacts. For a key that can only read, open **Advanced** and tick **Read-only access** before you press Create key.
 
@@ -74,6 +76,52 @@ Each computer can have its own key. If you lose one, make another the same way. 
 On a server or in CI, set `NEST_API_KEY` instead. It wins over the saved key and is never written to disk. You can also pipe a key in: `nest login < key.txt`.
 
 Reading needs the `tasks:read` permission and changes need `tasks:write`. The Command line key has both, or only the first if it is read-only. The name of the person linked to a task is shown only with a key that also has `crm:read.full`, such as one made under **Other**.
+
+## Connect an AI app
+
+`nest init` adds the Nest MCP server to an AI app's settings file. The app then signs in to Nest in your browser, so you do not need a key or `nest login` for this.
+
+```sh
+nest init --client cursor --dry-run
+nest init --client cursor
+```
+
+The first command shows the change and writes nothing. The second makes it.
+
+| `--client` | File it changes | To sign in |
+| --- | --- | --- |
+| `claude-desktop` | `claude_desktop_config.json` in `~/Library/Application Support/Claude`, `%APPDATA%\Claude` or `~/.config/Claude` | Quit Claude Desktop and open it again |
+| `cursor` | `~/.cursor/mcp.json` | Cursor's MCP settings |
+| `codex` | `~/.codex/config.toml`, or under `$CODEX_HOME` | `codex mcp login nest` |
+| `vscode` | `~/.copilot/mcp-config.json`, or under `$COPILOT_HOME` | **Chat: Open Customizations**, then MCP Servers |
+
+- Your other servers, settings and comments stay as they are. The old file is copied first, to a name like `mcp.json.20261223T090000000Z.bak` next to it.
+- The change it prints shows only what is added. Everything already in the file shows as `[hidden]`, because these files often hold keys.
+- If the file is damaged, nothing is changed. It tells you the line, and where the last backup is if there is one.
+- Running it again does nothing if Nest is already there.
+- `--config-path <file>` uses another file, such as a project's `.cursor/mcp.json`.
+- For VS Code, a file called `mcp.json` gets the older layout that VS Code uses in `.vscode` and in profiles.
+
+Claude Desktop's file only takes programs that run on your computer, so that entry uses [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a separate open source package, at a fixed version. To connect Claude without it, and to use Nest in Claude on the web and your phone too, [add Nest as a connector](https://nest.scales.baby/docs/) instead.
+
+## Check your setup
+
+```sh
+nest doctor
+```
+
+```
+  pass  Node 24.12.0
+  pass  npm 12.1.0
+  pass  Sign-in details: https://nest.scales.baby/.well-known/oauth-protected-resource
+  pass  MCP server: https://nest.scales.baby/mcp
+  warn  No Nest key on this computer. AI apps do not need one, but nest morning and the other commands do.
+        Fix: nest login
+
+1 thing to look at.
+```
+
+It changes nothing. If you have a key, it also checks that Nest accepts it, and never shows any part of it. It works offline, and gives up on each check after 5 seconds. The exit code is 0 whatever it finds, so in a script read `healthy` and `checks` from `nest doctor --json`.
 
 ## Use it in scripts
 
@@ -148,6 +196,7 @@ If you turned on encryption in Nest, only your unlocked devices can read your ta
 - It is saved in `~/.config/nest-cli/config.json`, or under `$XDG_CONFIG_HOME` if you set it. On macOS and Linux only your user can read the file. On Windows it is in `%APPDATA%\nest-cli`.
 - It is sent only to Nest over HTTPS, and redirects are not followed.
 - It is never printed, and `nest login` will not take it as an argument, because shells save those.
+- `nest init` does not read it or copy it into an AI app.
 - There is no telemetry.
 - `nest logout` deletes the file. To switch the key off, disconnect it in Nest under Settings, Connected AI.
 
@@ -156,7 +205,7 @@ If you turned on encryption in Nest, only your unlocked devices can read your ta
 The NestJS command line tool is also called `nest`. npm will refuse to install this one over it. Put this one in its own folder and give it another name:
 
 ```sh
-npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.0.0/nest-cli-1.0.0.tgz
+npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.1.0/nest-cli-1.1.0.tgz
 alias nst=~/.nest-cli/bin/nest
 ```
 

@@ -36,13 +36,14 @@ export function checkKey(raw: string): string {
   return key;
 }
 
-export function readKey(env: Env): SavedKey | null {
+/** `repair` closes a file that others can read. nest doctor only looks, so it turns that off. */
+export function readKey(env: Env, { repair = true } = {}): SavedKey | null {
   if (env.NEST_API_KEY?.trim()) return { key: checkKey(env.NEST_API_KEY), from: "environment" };
   const path = configPath(env);
   let text: string;
   try {
     // Someone may have loosened the file since it was saved.
-    if (process.platform !== "win32" && statSync(path).mode & 0o077) chmodSync(path, 0o600);
+    if (repair && process.platform !== "win32" && statSync(path).mode & 0o077) chmodSync(path, 0o600);
     text = readFileSync(path, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
@@ -56,7 +57,7 @@ export function readKey(env: Env): SavedKey | null {
 }
 
 /** The file itself when the path is a link, as dotfile managers make. */
-function realPath(path: string): string {
+export function realPath(path: string): string {
   try {
     return realpathSync(path);
   } catch {

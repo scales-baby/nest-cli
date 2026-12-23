@@ -101,6 +101,14 @@ export class MockNest {
     const ok = (data: unknown, status = 200) => ({ status, body: { data, error: null } });
     const no = (error: string, status: number, more = {}) => ({ status, body: { data: null, error, ...more } });
     const url = new URL(req.url!, this.url);
+    // The two addresses AI apps use. Neither needs a key to answer.
+    if (url.pathname === "/.well-known/oauth-protected-resource") {
+      return { status: 200, body: { resource: `${this.url}/mcp`, authorization_servers: [this.url], resource_name: "Nest" } };
+    }
+    if (url.pathname === "/mcp") {
+      const headers = { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${this.url}/.well-known/oauth-protected-resource/mcp"` };
+      return { status: 401, body: { error: "invalid_token" }, headers };
+    }
     if (!url.pathname.endsWith("/")) {
       return { status: 308, body: null, headers: { location: `${url.pathname}/${url.search}` } };
     }

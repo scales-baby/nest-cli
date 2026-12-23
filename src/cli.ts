@@ -4,9 +4,12 @@ import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { Nest } from "./api.js";
+import { CLIENT_NAMES, init } from "./clients.js";
 import { add, checkAccess, done, focusDone, focusStart, focusStatus, focusStop, morning, parseMinutes, type Result, type Style } from "./commands.js";
 import { apiUrl, checkKey, configPath, forgetKey, KEY_PAGE, readKey, saveKey } from "./config.js";
+import { doctor } from "./doctor.js";
 import { EXIT, NestError, usage } from "./errors.js";
+import { visible, visibleJson } from "./format.js";
 
 const HELP = `nest: your Nest morning brief, focus timer and promises in the terminal
 
@@ -24,6 +27,12 @@ const HELP = `nest: your Nest morning brief, focus timer and promises in the ter
   nest focus stop                     End the timer and leave the task open
   nest done [task]                    Complete a task, or the one in focus
   nest logout                         Delete the saved key
+  nest init --client <app>            Add Nest to an AI app, which then signs in by itself
+       --dry-run                        show the change without making it
+       --config-path <file>             use this file instead of the app's own
+  nest doctor                         Check this computer, Nest and your key
+
+Apps for nest init: ${CLIENT_NAMES.join(", ")}
 
 Add --json to any command for output that scripts can read.
 Task IDs are in nest morning. The six characters shown there are enough.
@@ -36,12 +45,10 @@ https://github.com/scales-baby/nest-cli`;
 const LOGIN_STEPS = `Get a Nest API key:
 
   1. Open ${KEY_PAGE}
-  2. Choose Other, open "App cannot sign in?" and press "Use a connection code"
-  3. Press "Connect Other", then "Copy setup", then "Copy code"
+  2. Choose "Command line (nest-cli)"
+  3. Press "Create key", then "Copy key"
 
-The code is your API key. It starts with nest_ and is shown once.
-If Other says "Ready to use", you already made a key there. Use that one, or press
-Disconnect to switch it off everywhere, then start again.
+The key starts with nest_ and is shown once.
 `;
 
 const OPTIONS = {
@@ -51,9 +58,22 @@ const OPTIONS = {
   goal: { type: "boolean" },
   promise: { type: "boolean" },
   due: { type: "string" },
+  client: { type: "string" },
+  "config-path": { type: "string" },
+  "dry-run": { type: "boolean" },
 } as const;
 
-type Flags = { json?: boolean; help?: boolean; version?: boolean; goal?: boolean; promise?: boolean; due?: string };
+type Flags = {
+  json?: boolean;
+  help?: boolean;
+  version?: boolean;
+  goal?: boolean;
+  promise?: boolean;
+  due?: string;
+  client?: string;
+  "config-path"?: string;
+  "dry-run"?: boolean;
+};
 
 const env = process.env;
 
@@ -148,6 +168,9 @@ async function run(flags: Flags, words: string[]): Promise<Result> {
   if ((flags.goal || flags.promise || flags.due !== undefined) && command !== "add" && command !== "promise") {
     throw usage("--goal, --promise and --due only work with nest add and nest promise.");
   }
+  if ((flags.client !== undefined || flags["config-path"] !== undefined || flags["dry-run"]) && command !== "init") {
+    throw usage("--client, --config-path and --dry-run only work with nest init.");
+  }
   switch (command) {
     case "login":
       if (rest.length) throw usage("Do not put the key on the command line, where your shell saves it. Run nest login and paste it there.");
@@ -166,6 +189,12 @@ async function run(flags: Flags, words: string[]): Promise<Result> {
     case "done":
       if (rest.length > 1) throw usage("Finish one task at a time: nest done <task-id>");
       return done(connect(), rest[0]);
+    case "init":
+      if (rest.length) throw usage(`Name the app with --client: nest init --client ${CLIENT_NAMES.join("|")}`);
+      return init(env, apiUrl(env), { client: flags.client, configPath: flags["config-path"], dryRun: !!flags["dry-run"] });
+    case "doctor":
+      none(rest, "nest doctor");
+      return doctor(env, style());
     default:
       throw usage("Unknown command. Run nest --help to see them all.");
   }
@@ -184,16 +213,16 @@ async function main(args: string[]): Promise<number> {
       console.log(json ? JSON.stringify({ ok: true, help: HELP }) : HELP);
     } else {
       const result = await run(flags, words);
-      console.log(json ? JSON.stringify({ ok: true, ...result.json }, null, 2) : result.text);
+      console.log(json ? visibleJson(JSON.stringify({ ok: true, ...result.json }, null, 2)) : result.text);
     }
     return EXIT.ok;
   } catch (error) {
     const known = error instanceof NestError ? error : new NestError("bug", "Something went wrong in nest-cli itself. Please report it at https://github.com/scales-baby/nest-cli/issues");
     if (json) {
       const { code, message, requiredScope } = known;
-      console.log(JSON.stringify({ ok: false, error: { code, message, ...(requiredScope ? { requiredScope } : {}) } }, null, 2));
+      console.log(visibleJson(JSON.stringify({ ok: false, error: { code, message, ...(requiredScope ? { requiredScope } : {}) } }, null, 2)));
     } else {
-      console.error(known.message);
+      console.error(visible(known.message));
     }
     return known.exit;
   }
@@ -206,3 +235,5 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
 });
 
 process.exitCode = await main(process.argv.slice(2));
+// A connection doctor gave up on would keep the process open for a few more seconds.
+if (process.argv.includes("doctor")) process.stdout.write("", () => process.exit());

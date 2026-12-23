@@ -30,7 +30,7 @@ type Output = { code: number | null; out: string; err: string };
 function run(args: string[], { env, input = "" }: Options = {}): Promise<Output> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI, ...args], {
-      env: { PATH: process.env.PATH, XDG_CONFIG_HOME: home, APPDATA: home, NEST_API_URL: nest.url, NEST_API_KEY: KEY, ...env },
+      env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: home, APPDATA: home, NEST_API_URL: nest.url, NEST_API_KEY: KEY, ...env },
     });
     let [out, err] = ["", ""];
     child.stdout.on("data", (chunk) => (out += chunk));
@@ -66,7 +66,7 @@ describe("help and usage", () => {
     for (const args of [[], ["--help"], ["-h"], ["help"], ["morning", "--help"]]) {
       const { code, out } = await run(args);
       assert.equal(code, 0);
-      for (const word of ["login", "morning", "add", "promise", "focus start", "focus status", "focus done", "focus stop", "done", "logout", "--json"]) {
+      for (const word of ["login", "morning", "add", "promise", "focus start", "focus status", "focus done", "focus stop", "done", "logout", "init", "doctor", "--dry-run", "--config-path", "--json"]) {
         assert.ok(out.includes(word), word);
       }
     }
@@ -83,6 +83,8 @@ describe("help and usage", () => {
     ["later"], ["morning", "extra"], ["morning", "--loud"], ["add"], ["add", "  "], ["add", "x", "--due"], ["add", "x", "--due", "tomorrow"],
     ["add", "x", "--due", "2027-02-30"], ["add", "x".repeat(501)], ["morning", "--goal"], ["done", "a1b2", "c3d4"], ["done", "not-an-id"],
     ["focus", "pause"], ["focus", "done", "now"], ["focus", "start", "721"], ["focus", "start", "25", "a1b2c3", "d4e5f6"], ["logout", "now"],
+    ["init"], ["init", "cursor"], ["init", "--client", "emacs"], ["init", "--client", "toString"], ["init", "--client", "cursor", "--config-path="],
+    ["doctor", "now"], ["morning", "--dry-run"], ["doctor", "--client", "cursor"], ["add", "x", "--config-path", "y"],
   ];
   for (const args of mistakes) {
     test(`refuses: nest ${args.join(" ").slice(0, 40)}`, async () => {
