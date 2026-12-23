@@ -8,7 +8,7 @@
 Your [Nest](https://nest.scales.baby) morning brief, focus timer and promises in the terminal.
 
 ```sh
-npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.2.0/nest-cli-1.2.0.tgz
+npm install -g --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.2.1/nest-cli-1.2.1.tgz
 nest login
 nest morning
 ```
@@ -105,7 +105,11 @@ The first command shows the change and writes nothing. The second makes it.
 
 Claude Desktop's file only takes programs that run on your computer, so that entry uses [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a separate open source package, at a fixed version. To connect Claude without it, and to use Nest in Claude on the web and your phone too, [add Nest as a connector](https://nest.scales.baby/docs/) instead.
 
-Nest is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.scales-baby/nest) as `io.github.scales-baby/nest`, and on [Glama](https://glama.ai/mcp/connectors/io.github.scales-baby/nest).
+Nest accepts the published sign-in addresses of Claude, Cursor, ChatGPT and Raycast. Sign-in from Cursor and ChatGPT is new, so once you have connected one, ask it to search your Nest tasks before you rely on it.
+
+To add Nest to ChatGPT, open [Plugins](https://chatgpt.com/plugins) on the web, press **+**, then **Add custom MCP server**. Enter `https://nest.scales.baby/mcp`, choose **OAuth** and install the plugin it creates. In a chat, type `@` to pick it. Your plan or workspace may not allow custom servers.
+
+Nest is live in Claude's official Connectors Directory. It is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.scales-baby/nest) as `io.github.scales-baby/nest`, and on [Glama](https://glama.ai/mcp/connectors/io.github.scales-baby/nest).
 
 ## Check your setup
 
@@ -157,7 +161,7 @@ Both apps need Nest, signed in to the same account and allowed to make changes. 
 - The command works offline and needs no key. It sends nothing, and reads nothing from your project except the folder's name. The AI app does the saving.
 - The prompt asks the app to leave out passwords, keys and file contents. Read what it saved, because Nest and the next app can read it too. This is also true on an encrypted account, where tasks added by an AI app are saved as shared.
 
-**ChatGPT** cannot sign in to Nest yet. With `chatgpt` on either side you get prompts that work by copy and paste.
+**ChatGPT** gets the same prompts as the others, because Nest now accepts its sign-in address. [Add Nest to it](#connect-an-ai-app) first. If yours cannot add Nest, ask it to write the handoff as text, and paste that into the other app.
 
 ## Use it in scripts
 
@@ -241,7 +245,7 @@ If you turned on encryption in Nest, only your unlocked devices can read your ta
 The NestJS command line tool is also called `nest`. npm will refuse to install this one over it. Put this one in its own folder and give it another name:
 
 ```sh
-npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.2.0/nest-cli-1.2.0.tgz
+npm install -g --prefix ~/.nest-cli --allow-remote=all https://github.com/scales-baby/nest-cli/releases/download/v1.2.1/nest-cli-1.2.1.tgz
 alias nst=~/.nest-cli/bin/nest
 ```
 

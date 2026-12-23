@@ -51,18 +51,35 @@ describe("handoff: every pair of apps", () => {
 });
 
 describe("handoff: how the task travels", () => {
-  const connected = pairs.filter((pair) => !pair.includes("chatgpt"));
   test("both apps look for the same title", () => {
-    for (const [from, to] of connected) {
+    for (const [from, to] of pairs) {
       const { json } = write({ from, to, project: "shop" });
       for (const prompt of [json.save, json.resume]) assert.ok(prompt.includes('search_tasks with limit 100 to find "Handoff [shop]"'));
       assert.ok(json.save.includes("Title: Handoff [shop] and then the next step"));
-      assert.equal(json.note, null);
     }
+  });
+  test("every app gets the same prompts, and ChatGPT is not asked to copy and paste", () => {
+    const { save, resume } = write().json;
+    for (const [from, to] of pairs) {
+      const { json, text } = write({ from, to });
+      assert.deepEqual([json.save, json.resume], [save, resume]);
+      assert.doesNotMatch(text, /cannot reach Nest|does not accept|cannot sign in|pasted at the end/);
+    }
+  });
+  test("a sign-in that is new is checked before anyone relies on it", () => {
+    const note = (from: string, to: string) => write({ from, to }).json.note;
+    assert.equal(note("claude", "codex"), null);
+    assert.equal(note("claude", "claude"), null);
+    for (const [name, label] of [["cursor", "Cursor"], ["chatgpt", "ChatGPT"]] as const) {
+      const expected = `Sign-in to Nest from ${label} is new. Before you rely on it, ask ${label} to search your Nest tasks.`;
+      assert.deepEqual([note(name, "claude"), note("codex", name), note(name, name)], [expected, expected, expected]);
+    }
+    assert.equal(note("cursor", "chatgpt"), "Sign-in to Nest from Cursor and ChatGPT is new. Before you rely on it, ask each app to search your Nest tasks.");
+    assert.ok(write({ to: "chatgpt" }).text.includes(`\n\nNote: ${note("claude", "chatgpt")}\n\n`));
   });
   // search_tasks leaves notes out, and no tool that only reads returns them.
   test("the resume prompt says how to read the notes, and what to do without them", () => {
-    for (const [from, to] of connected) {
+    for (const [from, to] of pairs) {
       const { resume } = write({ from, to }).json;
       assert.match(resume, /search leaves out notes.*update_task with only its id and the status in_progress/);
       assert.match(resume, /refused, use the next step in the title/);
@@ -71,30 +88,8 @@ describe("handoff: how the task travels", () => {
   test("secrets and file contents are left out of every saved handoff", () => {
     for (const [from, to] of pairs) assert.match(write({ from, to }).json.save, /Leave out passwords, keys, personal details and file contents\./);
   });
-  test("ChatGPT cannot connect yet, so its prompts never send it to Nest", () => {
-    for (const other of HANDOFF_APPS) {
-      const out = write({ from: "chatgpt", to: other }).json;
-      const back = write({ from: other, to: "chatgpt" }).json;
-      for (const prompt of [out.save, back.resume]) {
-        assert.match(prompt, /You cannot reach Nest from here/);
-        assert.doesNotMatch(prompt, /_task/);
-      }
-      for (const { note, resume } of [out, back]) {
-        assert.match(note, /^Nest does not accept ChatGPT's sign-in yet, so you carry the text across\./);
-        assert.match(resume, /\n\nHandoff from \w+:$/, "there is a place to paste");
-        assert.match(resume, /\n1\. .*If nothing is there, say so and stop\./, "an empty paste never replaces a saved handoff");
-      }
-      assert.deepEqual([out.mcp.from, back.mcp.to], [null, null]);
-    }
-  });
-  test("what ChatGPT wrote is saved to Nest by the next app", () => {
-    const { resume } = write({ from: "chatgpt", to: "codex", project: "shop" }).json;
-    assert.match(resume, /save it to Nest first/);
-    assert.match(resume, /do not have the Nest tools, or it is not saved, tell me and carry on/);
-    assert.ok(resume.includes("Title: Handoff [shop] and then the next step"));
-  });
   test("a handoff about other work is not replaced without asking", () => {
-    for (const [from, to] of connected) assert.match(write({ from, to }).json.save, /clearly about other work, show it to me and ask before you replace it/);
+    for (const [from, to] of pairs) assert.match(write({ from, to }).json.save, /clearly about other work, show it to me and ask before you replace it/);
   });
   test("a task is optional", () => {
     const { json, text } = write();
@@ -116,10 +111,20 @@ describe("handoff: how to check and add Nest", () => {
     const { to } = write({ to: "codex" }).json.mcp;
     assert.deepEqual([to.check, to.add, to.signIn], ["codex mcp get nest", "nest init --client codex", "codex mcp login nest"]);
   });
-  test("one app is listed once, and an app that cannot connect is not listed", () => {
-    assert.equal(write({ from: "claude", to: "claude" }).text.match(/ {4}Check {4}/g)?.length, 1);
-    assert.match(write({ from: "claude", to: "chatgpt" }).text, /\nClaude needs Nest:\n/);
-    assert.doesNotMatch(write({ from: "chatgpt", to: "chatgpt" }).text, / {4}Check {4}|needs? Nest/);
+  test("ChatGPT is added on its website, with the address of this server", () => {
+    const { to } = write({ to: "chatgpt" }).json.mcp;
+    assert.equal(to.app, "ChatGPT");
+    assert.match(to.add, /^at https:\/\/chatgpt\.com\/plugins, .*Add custom MCP server, with OAuth and https:\/\/nest\.scales\.baby\/mcp$/);
+    assert.match(to.check, /type @ in a new chat/);
+    assert.match(to.or, /cannot add it: ask for the handoff as text/);
+  });
+  test("both apps are listed, and one app is listed once", () => {
+    for (const [from, to] of pairs) {
+      const { json, text } = write({ from, to });
+      assert.equal(text.match(/ {4}Check {4}/g)?.length, from === to ? 1 : 2);
+      assert.ok(text.includes(from === to ? `\n${LABELS[from]} needs Nest:\n` : "\nBoth apps need Nest, signed in to the same account:\n"));
+      for (const app of [json.mcp.from, json.mcp.to]) assert.ok(app.app && app.check && app.add && app.signIn);
+    }
   });
 });
 
@@ -313,6 +318,10 @@ describe("handoff: the command", () => {
     test("resume copies step 2", async () => {
       assert.equal((await run(["resume", "--to", "codex", "--copy"])).out, "Copied. Paste it into Codex.\n");
       assert.equal(clipboard(), (await run(["resume", "--to", "codex"])).out.trimEnd());
+    });
+    test("a sign-in that is new is mentioned after copying, never on the clipboard", async () => {
+      assert.match((await run(["resume", "--to", "chatgpt", "--copy"])).out, /^Copied\. Paste it into ChatGPT\.\nSign-in to Nest from ChatGPT is new\. .*\n$/);
+      assert.doesNotMatch(clipboard(), /is new/);
     });
     test("--json says what was copied", async () => {
       assert.equal(JSON.parse((await run(["--copy", "--json"])).out).copied, "save");

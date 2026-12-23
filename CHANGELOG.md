@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 (2026-12-24)
+
+### Changed
+
+- `nest handoff` treats ChatGPT like the other apps. Nest now accepts the sign-in addresses of ChatGPT and Cursor, so ChatGPT saves and loads the handoff itself instead of by copy and paste.
+  - Under the prompts is how to add Nest to ChatGPT.
+  - Sign-in from Cursor and ChatGPT is new, so a note asks you to check it before you rely on it.
+- With `--json`, `mcp.from` and `mcp.to` are filled in for ChatGPT too. They were `null`.
+- The README says how to add Nest to ChatGPT, and that Nest is live in Claude's official Connectors Directory.
+
 ## 1.2.0 (2026-12-24)
 
 ### Added

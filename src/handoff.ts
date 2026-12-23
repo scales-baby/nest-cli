@@ -17,8 +17,8 @@ type App = {
   add(url: string): string;
   signIn: string;
   or?: string;
-  /** Set while the app cannot connect to Nest. Its prompts then work by copy and paste. */
-  blocked?: string;
+  /** Nest only recently began to accept this app's sign-in, so it is worth a check first. */
+  recent?: true;
 };
 
 const APPS: Record<string, App> = {
@@ -35,6 +35,7 @@ const APPS: Record<string, App> = {
     check: "nest is listed in Cursor's MCP settings",
     add: () => "nest init --client cursor",
     signIn: "next to nest in Cursor's MCP settings",
+    recent: true,
   },
   codex: {
     label: "Codex",
@@ -44,10 +45,11 @@ const APPS: Record<string, App> = {
   },
   chatgpt: {
     label: "ChatGPT",
-    check: "",
-    add: () => "",
-    signIn: "",
-    blocked: "Nest does not accept ChatGPT's sign-in yet",
+    check: "type @ in a new chat and look for Nest",
+    add: (url) => `at https://chatgpt.com/plugins, press +, then Add custom MCP server, with OAuth and ${url}`,
+    signIn: "when ChatGPT asks, as you add or install it",
+    or: "If your ChatGPT cannot add it: ask for the handoff as text, and paste it into the other app",
+    recent: true,
   },
 };
 
@@ -129,14 +131,12 @@ const saving = (project: string) => [
   ].join("\n"),
 ];
 
-function prompt(opening: string, task: string | null, steps: string[], ending?: string): string {
-  return [opening, task && `Task: ${task}`, steps.map((step, index) => `${index + 1}. ${step}`).join("\n"), ending].filter(Boolean).join("\n\n");
+function prompt(opening: string, task: string | null, steps: string[]): string {
+  return [opening, task && `Task: ${task}`, steps.map((step, index) => `${index + 1}. ${step}`).join("\n")].filter(Boolean).join("\n\n");
 }
 
-function savePrompt(project: string, task: string | null, from: App, to: App): string {
-  const steps = from.blocked
-    ? [`You cannot reach Nest from here. Write the handoff as text instead, and I will paste it into ${to.label}.`, `Include ${NOTES}.`, PRIVATE]
-    : [...saving(project), PRIVATE, "Show me the title and notes once Nest has saved them. If you do not have the Nest tools, say so and stop."];
+function savePrompt(project: string, task: string | null): string {
+  const steps = [...saving(project), PRIVATE, "Show me the title and notes once Nest has saved them. If you do not have the Nest tools, say so and stop."];
   return prompt(`Save current decisions, open files, and next step to Nest under project ${project}.`, task, steps);
 }
 
@@ -144,34 +144,20 @@ function savePrompt(project: string, task: string | null, from: App, to: App): s
  * No Nest tool that only reads returns notes. update_task does, so this sets the status the task
  * already has. The next step is in the title too, in case that change is refused.
  */
-function resumePrompt(project: string, task: string | null, from: App, to: App): string {
-  const opening = `Load my latest Nest handoff for ${project} and continue from the next step.`;
-  const pasted = `Handoff from ${from.label}:`;
-  if (to.blocked) return prompt(opening, task, ["You cannot reach Nest from here, so the handoff is pasted at the end. If nothing is there, say so and stop.", ...CONTINUE], pasted);
-  const finish = "When the work is finished, ask me before you mark that task done.";
-  if (from.blocked) {
-    return prompt(opening, task, [
-      `${from.label} could not save it, so the handoff is pasted at the end. If nothing is there, say so and stop. Otherwise save it to Nest first.`,
-      ...saving(project),
-      PRIVATE,
-      "If you do not have the Nest tools, or it is not saved, tell me and carry on from the pasted text.",
-      ...CONTINUE,
-      finish,
-    ], pasted);
-  }
-  return prompt(opening, task, [
+function resumePrompt(project: string, task: string | null): string {
+  return prompt(`Load my latest Nest handoff for ${project} and continue from the next step.`, task, [
     `${finding(project)} Take the task that is not done and has a title starting with that. If there are several, take the one updated last.`,
     "The search leaves out notes. To read them, call update_task with only its id and the status in_progress. The answer includes the notes. If that is refused, use the next step in the title and tell me the notes are missing.",
     ...CONTINUE,
     "If nothing is found, or you do not have the Nest tools, say so and stop.",
-    finish,
+    "When the work is finished, ask me before you mark that task done.",
   ]);
 }
 
-/** Says what is different while one of the apps cannot connect. */
-function detour(from: App, to: App): string | null {
-  const why = from.blocked ?? to.blocked;
-  return why ? `${why}, so you carry the text across. Paste ${from.label}'s answer to step 1 at the end of step 2.` : null;
+/** Nest accepting an app's address does not prove that sign-in works inside the app. */
+function checkFirst(apps: App[]): string | null {
+  const recent = apps.filter((app) => app.recent).map((app) => app.label);
+  return recent.length ? `Sign-in to Nest from ${recent.join(" and ")} is new. Before you rely on it, ask ${recent.length > 1 ? "each app" : recent[0]} to search your Nest tasks.` : null;
 }
 
 /** The programs that fill the clipboard, best first. */
@@ -227,19 +213,19 @@ export function handoff(env: Env, server: string, folder: string, options: Hando
 
   const [source, target] = [APPS[from]!, APPS[to]!];
   const url = `${server}/mcp`;
-  const prompts = { save: savePrompt(project, task, source, target), resume: resumePrompt(project, task, source, target) };
-  const note = detour(source, target);
+  const prompts = { save: savePrompt(project, task), resume: resumePrompt(project, task) };
+  const apps = [...new Set([source, target])];
+  const note = checkFirst(apps);
   const copied = copy ? ((step as Step | undefined) ?? "save") : null;
   if (copied) copyText(prompts[copied], env);
 
-  const setup = (app: App) => (app.blocked ? null : { app: app.setup ?? app.label, check: app.check, add: app.add(url), signIn: app.signIn, or: app.or ?? null });
+  const setup = (app: App) => ({ app: app.setup ?? app.label, check: app.check, add: app.add(url), signIn: app.signIn, or: app.or ?? null });
   const json = { project, task, from, to, save: prompts.save, resume: prompts.resume, note, mcp: { url, from: setup(source), to: setup(target) }, copied };
   if (step) {
     const app = step === "save" ? source : target;
     return { json, text: copied ? [`Copied. Paste it into ${app.label}.`, note].filter(Boolean).join("\n") : prompts[step as Step] };
   }
 
-  const apps = [...new Set([source, target])].filter((app) => !app.blocked);
   const text = [
     `Handoff for ${project}: ${source.label} to ${target.label}`,
     note && `Note: ${note}`,
@@ -247,11 +233,10 @@ export function handoff(env: Env, server: string, folder: string, options: Hando
     prompts.save,
     `Step 2. Paste into a new chat in ${target.label}:`,
     prompts.resume,
-    apps.length &&
-      [
-        apps.length > 1 ? "Both apps need Nest, signed in to the same account:" : `${apps[0]!.label} needs Nest:`,
-        ...apps.flatMap((app) => [`  ${app.setup ?? app.label}`, `    Check    ${app.check}`, `    Add      ${app.add(url)}`, `    Sign in  ${app.signIn}`, ...(app.or ? [`    ${app.or}`] : [])]),
-      ].join("\n"),
+    [
+      apps.length > 1 ? "Both apps need Nest, signed in to the same account:" : `${apps[0]!.label} needs Nest:`,
+      ...apps.flatMap((app) => [`  ${app.setup ?? app.label}`, `    Check    ${app.check}`, `    Add      ${app.add(url)}`, `    Sign in  ${app.signIn}`, ...(app.or ? [`    ${app.or}`] : [])]),
+    ].join("\n"),
   ];
   return { json, text: text.filter(Boolean).join("\n\n") };
 }
