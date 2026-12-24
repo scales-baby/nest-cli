@@ -35,6 +35,12 @@ It reads and writes the same goals, promises and timer as the Nest website and [
 
 You need Node 22 or later and a free Nest account.
 
+- **In Claude.** Nest is live in the [Claude Connectors Directory](https://claude.ai/directory/52647823-0043-4629-8426-de3eb1c471d4) as a [Community connector](https://claude.com/docs/connectors/verification).
+- **Between AI apps.** [`nest handoff`](#hand-a-task-to-another-app) (v1.2.1) moves a task between Claude, Cursor, Codex and ChatGPT.
+- **On the web.** [Nest](https://nest.scales.baby), the [setup guide](https://nest.scales.baby/docs/) and our [test of 30 remote MCP servers](https://nest.scales.baby/mcp-leaderboard/).
+
+That test is a snapshot from 23 and 24 December 2026, and Nest is one of the 30. Each row links to a live re-test in our web checker, which scores a different list of checks. On 24 December, 21 of the 30 came back ready from `--directory-check` in [mcp-connector-certifier](https://github.com/scales-baby/mcp-connector-certifier). That check is ours, and a server does not need to pass it to be listed in Claude's directory.
+
 ## Commands
 
 | Command | What it does |
@@ -105,11 +111,11 @@ The first command shows the change and writes nothing. The second makes it.
 
 Claude Desktop's file only takes programs that run on your computer, so that entry uses [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a separate open source package, at a fixed version. To connect Claude without it, and to use Nest in Claude on the web and your phone too, [add Nest as a connector](https://nest.scales.baby/docs/) instead.
 
-Nest accepts the published sign-in addresses of Claude, Cursor, ChatGPT and Raycast. Sign-in from Cursor and ChatGPT is new, so once you have connected one, ask it to search your Nest tasks before you rely on it.
+Nest accepts the published sign-in addresses of Claude, Cursor, ChatGPT and Raycast. For Raycast that covers signing in only: `nest handoff` does not support it. Sign-in from Cursor and ChatGPT is new, so once you have connected one, ask it to search your Nest tasks before you rely on it.
 
 To add Nest to ChatGPT, open [Plugins](https://chatgpt.com/plugins) on the web, press **+**, then **Add custom MCP server**. Enter `https://nest.scales.baby/mcp`, choose **OAuth** and install the plugin it creates. In a chat, type `@` to pick it. Your plan or workspace may not allow custom servers.
 
-Nest is live in Claude's official Connectors Directory. It is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.scales-baby/nest) as `io.github.scales-baby/nest`, and on [Glama](https://glama.ai/mcp/connectors/io.github.scales-baby/nest).
+Nest is live in the [Claude Connectors Directory](https://claude.ai/directory/52647823-0043-4629-8426-de3eb1c471d4) as a Community connector. It is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.scales-baby/nest) as `io.github.scales-baby/nest`, and on [Glama](https://glama.ai/mcp/connectors/io.github.scales-baby/nest).
 
 ## Check your setup
 
@@ -138,7 +144,7 @@ Halfway through something in Claude, and want to finish it in Cursor?
 nest handoff --from claude --to cursor --task "finish oauth refactor"
 ```
 
-It prints two prompts:
+It works between Claude, Cursor, Codex and ChatGPT, in any direction, and prints two prompts:
 
 1. **For the app you are leaving.** It starts "Save current decisions, open files, and next step to Nest under project shop."
 2. **For a new chat in the next app.** It starts "Load my latest Nest handoff for shop and continue from the next step."
